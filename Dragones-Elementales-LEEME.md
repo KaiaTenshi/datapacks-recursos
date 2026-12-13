@@ -34,4 +34,4 @@ Tarda 90 s acumulados (el progreso baja si no se cumple). La cría es un Happy G
 Config: `/scoreboard players set #spawn_chance drg.cfg 35` (también #cooldown, #hatch_secs, #max_dragons).
 Si el dragón mira hacia atrás: `/function dragones:admin/flip_models`.
 
-Los dragones no aparecen en dificultad Pacífica (los mobs hostiles se eliminan).
+Los dragones salvajes atacan también a cualquier otro mob (menos a dragones y crías domesticadas). Si no hay jugadores cerca, escogen el mob más cercano (40 bloques). No aparecen en dificultad Pacífica.
