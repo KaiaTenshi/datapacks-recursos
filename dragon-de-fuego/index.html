@@ -1,0 +1,431 @@
+<title>Dragón de fuego</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="Vista previa 3D interactiva de un dragón de fuego hecho de bloques al estilo Minecraft, posado sobre un pilar de basalto con lava, al atardecer y con brasas. Se puede girar la cámara, soltar el aliento de fuego y pasar a modo vuelo. Concepto de jefe para un servidor de Minecraft.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  /* Concepto: escena nocturna comprometida con un solo look (atardecer volcánico), panel de ficha sobre el lienzo 3D. */
+  :root {
+    --bg: #150b16;
+    --ink: #f6e7d4;
+    --muted: #c0a99c;
+    --ember: #ff7a1a;
+    --gold: #ffc24a;
+    --panel: rgba(26, 12, 24, 0.82);
+    --line: rgba(255, 190, 120, 0.24);
+    --display: 'Silkscreen', 'Courier New', monospace;
+    --text: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    color-scheme: dark;
+  }
+  html, body { height: 100%; }
+  body { background: var(--bg); color: var(--ink); font-family: var(--text); overflow: hidden; }
+  .app { position: relative; height: 100%; min-height: 480px; overflow: hidden; background: var(--bg); }
+  #stage { position: absolute; inset: 0; touch-action: none; }
+  #stage canvas { display: block; width: 100%; height: 100%; }
+  .loading, .fail { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 0 24px; color: var(--muted); font-size: 14px; }
+
+  .top { position: absolute; top: 16px; left: max(16px, env(safe-area-inset-left, 0px)); right: max(16px, env(safe-area-inset-right, 0px)); pointer-events: none; }
+  .eyebrow { margin: 0 0 4px; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); }
+  h1 { margin: 0; font-family: var(--display); font-weight: 700; font-size: clamp(20px, 4.4vw, 34px); line-height: 1.1; text-wrap: balance; text-shadow: 0 2px 0 rgba(0,0,0,.55), 0 0 14px rgba(10,4,14,.9); }
+
+  .card { position: absolute; top: 96px; left: max(16px, env(safe-area-inset-left, 0px)); width: min(300px, calc(100% - 32px)); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; backdrop-filter: blur(6px); }
+  .card summary { cursor: pointer; padding: 10px 14px; font-family: var(--display); font-size: 13px; letter-spacing: .06em; list-style: none; display: flex; justify-content: space-between; align-items: center; }
+  .card summary::-webkit-details-marker { display: none; }
+  .card summary::after { content: "+"; color: var(--gold); }
+  .card[open] summary::after { content: "−"; }
+  .card .body { padding: 0 14px 14px; display: grid; gap: 12px; font-size: 13px; line-height: 1.45; }
+  dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; }
+  dt { color: var(--muted); }
+  dd { margin: 0; font-variant-numeric: tabular-nums; }
+  .abilities { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+  .abilities li { padding-left: 12px; position: relative; }
+  .abilities li::before { content: ""; position: absolute; left: 0; top: .55em; width: 5px; height: 5px; background: var(--ember); }
+  .abilities b { font-weight: 600; }
+  .note { margin: 0; font-size: 11.5px; color: var(--muted); }
+
+  .bar { position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; width: calc(100% - 32px); max-width: 520px; }
+  .bar button { appearance: none; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font: 600 13px/1 var(--text); padding: 12px 16px; min-height: 44px; border-radius: 4px; cursor: pointer; backdrop-filter: blur(6px); }
+  .bar button:hover { border-color: var(--ember); }
+  .bar button:focus-visible, .card summary:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  .bar button[aria-pressed="true"] { background: var(--ember); border-color: var(--ember); color: #1a0a06; }
+  @media (max-width: 719px) { .card { top: 84px; } }
+</style>
+
+<div class="app">
+  <div id="stage"><div class="loading" id="loading">Cargando la escena…</div></div>
+  <header class="top">
+    <p class="eyebrow">Concepto de jefe</p>
+    <h1>Dragón de fuego</h1>
+  </header>
+  <details class="card" id="info">
+    <summary>Ficha del jefe</summary>
+    <div class="body">
+      <dl>
+        <dt>Elemento</dt><dd>Fuego</dd>
+        <dt>Envergadura</dt><dd>46 bloques</dd>
+        <dt>Salud</dt><dd>400 (200 corazones)</dd>
+        <dt>Fases</dt><dd>3</dd>
+        <dt>Debilidad</dt><dd>Escarcha y agua</dd>
+      </dl>
+      <ul class="abilities">
+        <li><b>Aliento de magma.</b> Cono de fuego que deja el suelo ardiendo.</li>
+        <li><b>Lluvia de brasas.</b> Proyectiles que caen en área.</li>
+        <li><b>Rugido.</b> Empuja a todos los jugadores cercanos.</li>
+        <li><b>Fase 3: ascensión.</b> Despega y ataca desde el aire (botón Vuelo).</li>
+      </ul>
+      <p class="note">Cifras de ejemplo para ajustar en tu servidor.</p>
+    </div>
+  </details>
+  <div class="bar" role="toolbar" aria-label="Controles de la escena">
+    <button type="button" id="b-breath" aria-pressed="true">Aliento de fuego</button>
+    <button type="button" id="b-fly" aria-pressed="false">Vuelo</button>
+    <button type="button" id="b-spin" aria-pressed="true">Girar cámara</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function () {
+  var stage = document.getElementById('stage');
+  var loading = document.getElementById('loading');
+  function fail(msg) { stage.innerHTML = '<div class="fail">' + msg + '</div>'; }
+  if (!window.THREE || !THREE.OrbitControls) { fail('No se pudo cargar el motor 3D. Revisa tu conexión y recarga la página.'); return; }
+
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.getElementById('info').open = window.matchMedia('(min-width: 720px)').matches;
+
+  var renderer;
+  try { renderer = new THREE.WebGLRenderer({ antialias: false }); }
+  catch (e) { fail('Tu dispositivo no permite gráficos 3D en el navegador.'); return; }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+  stage.appendChild(renderer.domElement);
+
+  var scene = new THREE.Scene();
+  var camera = new THREE.PerspectiveCamera(45, 1, 0.5, 400);
+
+  /* ---------- aleatorio con semilla y texturas de 16x16 ---------- */
+  var seed = 11;
+  function rnd() { seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }
+  function mkTex(base, vari, spots) {
+    var c = document.createElement('canvas'); c.width = c.height = 16;
+    var g = c.getContext('2d');
+    for (var y = 0; y < 16; y++) for (var x = 0; x < 16; x++) {
+      var v = (rnd() - 0.5) * vari, px = [base[0] + v, base[1] + v, base[2] + v];
+      if (spots && rnd() < spots.p) px = spots.c.map(function (k) { return k + (rnd() - 0.5) * 24; });
+      g.fillStyle = 'rgb(' + px.map(function (k) { return Math.max(0, Math.min(255, k | 0)); }).join(',') + ')';
+      g.fillRect(x, y, 1, 1);
+    }
+    var t = new THREE.CanvasTexture(c);
+    t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    return t;
+  }
+  var T = {
+    grass: mkTex([78, 142, 54], 24), dirt: mkTex([112, 80, 52], 22), basalt: mkTex([50, 46, 60], 18, { p: .08, c: [28, 24, 36] }),
+    nether: mkTex([116, 40, 42], 28, { p: .1, c: [76, 22, 26] }), lava: mkTex([250, 112, 20], 50, { p: .2, c: [255, 224, 96] }),
+    scale: mkTex([54, 28, 32], 14, { p: .05, c: [80, 38, 40] }), crack: mkTex([0, 0, 0], 0, { p: .07, c: [255, 108, 18] }),
+    belly: mkTex([236, 120, 30], 40, { p: .18, c: [255, 200, 70] }), bone: mkTex([150, 128, 108], 24, { p: .08, c: [100, 84, 70] }),
+    mem: mkTex([206, 72, 22], 40, { p: .12, c: [92, 22, 14] }), log: mkTex([92, 66, 40], 20, { p: .1, c: [60, 42, 26] }),
+    leaves: mkTex([54, 120, 44], 30), plank: mkTex([156, 112, 66], 20, { p: .1, c: [120, 84, 48] }), cobble: mkTex([118, 118, 124], 36)
+  };
+  T.mem.repeat.set(0.25, 0.25);
+
+  function lam(map, extra) { return new THREE.MeshLambertMaterial(Object.assign({ map: map }, extra || {})); }
+
+  /* ---------- cielo, luna, estrellas ---------- */
+  (function sky() {
+    var c = document.createElement('canvas'); c.width = 4; c.height = 256;
+    var g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 256);
+    gr.addColorStop(0, '#120a24'); gr.addColorStop(0.45, '#3b1646'); gr.addColorStop(0.75, '#8a2a40'); gr.addColorStop(1, '#d9582a');
+    g.fillStyle = gr; g.fillRect(0, 0, 4, 256);
+    scene.background = new THREE.CanvasTexture(c);
+    scene.fog = new THREE.Fog(0x4a1a34, 70, 190);
+  })();
+  var stars = (function () {
+    var p = [], i, a, b;
+    for (i = 0; i < 260; i++) { a = Math.random() * Math.PI * 2; b = Math.random() * 1.1 + 0.15; p.push(Math.cos(a) * Math.cos(b) * 160, Math.sin(b) * 160, Math.sin(a) * Math.cos(b) * 160); }
+    var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+    var s = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffeedd, size: 2, sizeAttenuation: false, fog: false }));
+    scene.add(s); return s;
+  })();
+  var moon = new THREE.Mesh(new THREE.PlaneGeometry(16, 16), new THREE.MeshBasicMaterial({ color: 0xcdbba0, fog: false }));
+  moon.position.set(-90, 62, -120); scene.add(moon);
+
+  /* ---------- luces ---------- */
+  scene.add(new THREE.HemisphereLight(0x8f78b8, 0x40201c, 0.85));
+  var sun = new THREE.DirectionalLight(0xffa868, 0.95); sun.position.set(40, 30, 25); scene.add(sun);
+  var chestLight = new THREE.PointLight(0xff6a1a, 1.6, 46); scene.add(chestLight);
+  var fireLight = new THREE.PointLight(0xffa030, 0, 40); scene.add(fireLight);
+
+  /* ---------- bloques: ayudantes ---------- */
+  var geoCache = {};
+  function boxGeo(w, h, d, tile) {
+    var k = [w, h, d, tile].join(); if (geoCache[k]) return geoCache[k];
+    var g = new THREE.BoxGeometry(w, h, d), uv = g.attributes.uv;
+    var sc = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]];
+    for (var i = 0; i < 24; i++) { var f = (i / 4) | 0; uv.setXY(i, uv.getX(i) * sc[f][0] / tile, uv.getY(i) * sc[f][1] / tile); }
+    return (geoCache[k] = g);
+  }
+  function box(w, h, d, mat, x, y, z, parent) {
+    var m = new THREE.Mesh(boxGeo(w, h, d, 2), mat); m.position.set(x || 0, y || 0, z || 0);
+    if (parent) parent.add(m); return m;
+  }
+  var unit = new THREE.BoxGeometry(1, 1, 1), mtx = new THREE.Matrix4();
+  function instanced(list, mat) {
+    if (!list.length) return;
+    var im = new THREE.InstancedMesh(unit, mat, list.length);
+    list.forEach(function (p, i) { mtx.setPosition(p[0], p[1], p[2]); im.setMatrixAt(i, mtx); });
+    scene.add(im);
+  }
+
+  /* ---------- isla de bloques ---------- */
+  var HUT = { x: -13, z: -10 };
+  function hgt(x, z) {
+    var d = Math.hypot(x, z);
+    if (d < 4.4) return 5; if (d < 6.2) return 2;
+    if (Math.abs(x - HUT.x) <= 4 && Math.abs(z - HUT.z) <= 4) return 2;
+    var n = Math.sin(x * .37) + Math.sin(z * .31 + 1) + Math.sin((x + z) * .21) * 1.2;
+    return 1 + Math.max(0, Math.min(3, Math.floor((n + 3.2) / 6.4 * 3.4)));
+  }
+  function kind(x, z) {
+    var d = Math.hypot(x, z);
+    if (d < 4.4) return 'basalt'; if (d < 6.2) return 'nether';
+    if (Math.abs(x - HUT.x) <= 4 && Math.abs(z - HUT.z) <= 4) return 'grass';
+    if (d > 7 && Math.sin(x * .9 + z * .2) * Math.sin(z * .8 - x * .3) > .82) return 'lava';
+    return 'grass';
+  }
+  var L = { grass: [], dirt: [], basalt: [], nether: [], lava: [] }, R = 21, x, z, k;
+  for (x = -R; x <= R; x++) for (z = -R; z <= R; z++) {
+    var d0 = Math.hypot(x, z); if (d0 > R - 0.5) continue;
+    var H = hgt(x, z), kd = kind(x, z), layers = H >= 5 ? 5 : 3;
+    if (kd === 'lava') H = 1;
+    for (k = 0; k < layers; k++) {
+      var y = H - 0.5 - k, t = (k === 0) ? kd : (kd === 'grass' ? 'dirt' : (kd === 'lava' ? 'basalt' : kd));
+      L[t].push([x, y, z]);
+    }
+    if (d0 > R - 4 && ((x * 7 + z * 13) % 3 === 0)) L.basalt.push([x, H - 3.5 - (H >= 5 ? 2 : 0), z]);
+  }
+  var lavaMat = new THREE.MeshLambertMaterial({ map: T.lava, emissiveMap: T.lava, emissive: 0xffffff, emissiveIntensity: 0.9 });
+  instanced(L.grass, lam(T.grass)); instanced(L.dirt, lam(T.dirt)); instanced(L.basalt, lam(T.basalt));
+  instanced(L.nether, lam(T.nether)); instanced(L.lava, lavaMat);
+
+  /* árboles y cabaña para dar escala */
+  var logs = [], leaves = [], planks = [], cobble = [], tries = 0, placed = 0;
+  while (placed < 9 && tries++ < 300) {
+    var tx = Math.round((rnd() - .5) * 38), tz = Math.round((rnd() - .5) * 38), td = Math.hypot(tx, tz);
+    if (td < 10 || td > 18 || kind(tx, tz) !== 'grass' || (Math.abs(tx - HUT.x) < 7 && Math.abs(tz - HUT.z) < 7)) continue;
+    var gh = hgt(tx, tz), th = 4 + Math.floor(rnd() * 2), i, j, dy;
+    for (i = 0; i < th; i++) logs.push([tx, gh + .5 + i, tz]);
+    for (dy = th - 2; dy <= th + 1; dy++) {
+      var rr = dy < th ? 2 : 1;
+      for (i = -rr; i <= rr; i++) for (j = -rr; j <= rr; j++) {
+        if (rr === 2 && Math.abs(i) === 2 && Math.abs(j) === 2) continue;
+        if (i === 0 && j === 0 && dy < th) continue;
+        leaves.push([tx + i, gh + .5 + dy, tz + j]);
+      }
+    }
+    placed++;
+  }
+  (function hut() {
+    var gy = 2, i, j, h;
+    for (i = -2; i <= 2; i++) for (j = -2; j <= 2; j++) for (h = 0; h < 3; h++) {
+      var edge = Math.abs(i) === 2 || Math.abs(j) === 2;
+      if (!edge) continue; if (i === 0 && j === 2 && h < 2) continue;
+      (h === 0 ? cobble : planks).push([HUT.x + i, gy + .5 + h, HUT.z + j]);
+    }
+    for (i = -3; i <= 3; i++) for (j = -3; j <= 3; j++) logs.push([HUT.x + i, gy + 3.5, HUT.z + j]);
+  })();
+  instanced(logs, lam(T.log)); instanced(leaves, lam(T.leaves)); instanced(planks, lam(T.plank)); instanced(cobble, lam(T.cobble));
+
+  /* jugador, para medir el tamaño */
+  (function player() {
+    var g = new THREE.Group(), px = 8, pz = 11, skin = new THREE.MeshLambertMaterial({ color: 0xc58c64 });
+    var teal = new THREE.MeshLambertMaterial({ color: 0x2aa7a0 }), blue = new THREE.MeshLambertMaterial({ color: 0x3a3fa8 }), hair = new THREE.MeshLambertMaterial({ color: 0x3b2416 });
+    box(.3, .7, .3, blue, -.15, .35, 0, g); box(.3, .7, .3, blue, .15, .35, 0, g);
+    box(.6, .7, .3, teal, 0, 1.05, 0, g); box(.25, .7, .25, skin, -.43, 1.05, 0, g); box(.25, .7, .25, skin, .43, 1.05, 0, g);
+    box(.45, .45, .45, skin, 0, 1.63, 0, g); box(.47, .14, .47, hair, 0, 1.8, 0, g);
+    g.position.set(px, hgt(px, pz), pz); g.rotation.y = Math.atan2(-px, -pz); scene.add(g);
+  })();
+
+  /* ---------- dragón ---------- */
+  var dragon = new THREE.Group(), flames = [];
+  var mScale = new THREE.MeshLambertMaterial({ map: T.scale, emissiveMap: T.crack, emissive: 0xffffff, emissiveIntensity: 1 });
+  var mBelly = new THREE.MeshLambertMaterial({ map: T.belly, emissiveMap: T.belly, emissive: 0xffffff, emissiveIntensity: .8 });
+  var mBone = lam(T.bone), mEye = new THREE.MeshBasicMaterial({ color: 0xfff2a8 }), mMouth = new THREE.MeshBasicMaterial({ color: 0xffa020 });
+  var mMem = new THREE.MeshLambertMaterial({ map: T.mem, emissiveMap: T.mem, emissive: 0xffffff, emissiveIntensity: .5, side: THREE.DoubleSide, transparent: true, opacity: .92 });
+  var fO = new THREE.MeshBasicMaterial({ color: 0xff6a10, transparent: true, opacity: .92 }), fY = new THREE.MeshBasicMaterial({ color: 0xffd24a, transparent: true, opacity: .95 });
+
+  function flame(parent, x, y, z, s) {
+    var g = new THREE.Group(); g.position.set(x, y, z);
+    box(.9 * s, 1.5 * s, .9 * s, fO, 0, .75 * s, 0, g); box(.6 * s, 1.0 * s, .6 * s, fO, .45 * s, .5 * s, .2 * s, g);
+    box(.5 * s, 1.0 * s, .5 * s, fO, -.4 * s, .5 * s, -.25 * s, g); box(.45 * s, 1.0 * s, .45 * s, fY, 0, .6 * s, 0, g);
+    parent.add(g); flames.push({ g: g, ph: Math.random() * 6.28 });
+  }
+
+  box(5.2, 4.4, 7.4, mScale, 0, 0, 0, dragon);
+  box(3.6, .9, 6.8, mBelly, 0, -2.2, 0, dragon);
+  [-3, -1, 1, 3].forEach(function (zz, i) { box(.9, 1.5, 1.2, mScale, 0, 2.9, zz, dragon); flame(dragon, 0, 3.6, zz, .8 + (i % 2) * .15); });
+
+  /* cuello y cabeza */
+  var neck0 = new THREE.Group(); neck0.position.set(0, 1.0, 3.6); neck0.rotation.x = -.28; dragon.add(neck0);
+  var cur = neck0, i;
+  for (i = 0; i < 4; i++) {
+    var s = 3.7 - i * .34; box(s, s, 2.5, mScale, 0, 0, 1.15, cur);
+    if (i < 3) flame(cur, 0, s / 2, 1.1, .6);
+    var nx = new THREE.Group(); nx.position.set(0, 0, 2.3); nx.rotation.x = -.12; cur.add(nx); cur = nx;
+  }
+  var head = new THREE.Group(); head.position.set(0, 0, .4); cur.add(head);
+  box(3.4, 3.0, 3.4, mScale, 0, 0, 1.7, head); box(2.4, 1.8, 3.0, mScale, 0, -.3, 4.5, head);
+  box(3.6, .6, 1.2, mScale, 0, 1.6, 2.6, head);
+  box(.4, .6, .4, mBone, -.9, -1.5, 4.8, head); box(.4, .6, .4, mBone, .9, -1.5, 4.8, head); box(.4, .6, .4, mBone, -.9, -1.5, 3.7, head); box(.4, .6, .4, mBone, .9, -1.5, 3.7, head);
+  [-1, 1].forEach(function (sx) {
+    var horn = new THREE.Group(); horn.position.set(sx * 1.1, 1.4, .5); horn.rotation.x = .55; head.add(horn);
+    box(.7, .7, 3.6, mBone, 0, 0, -1.8, horn);
+    var horn2 = new THREE.Group(); horn2.position.set(sx * 1.8, .3, 1.0); horn2.rotation.set(.2, sx * .6, 0); head.add(horn2);
+    box(.5, .5, 2.2, mBone, 0, 0, -1.1, horn2);
+    box(.55, .55, .4, mEye, sx * 1.75, .55, 2.3, head);
+  });
+  var jaw = new THREE.Group(); jaw.position.set(0, -1.1, 2.6); head.add(jaw);
+  box(2.2, .8, 3.6, mScale, 0, -.1, 1.8, jaw); box(1.8, .5, 3.0, mMouth, 0, .35, 1.7, jaw);
+  var mouth = new THREE.Object3D(); mouth.position.set(0, -.5, 6.2); head.add(mouth);
+
+  /* cola */
+  var tail0 = new THREE.Group(); tail0.position.set(0, .3, -3.7); dragon.add(tail0);
+  var tails = [], tc = tail0;
+  for (i = 0; i < 10; i++) {
+    var w = 3.4 - i * .3, hh = 2.8 - i * .24; box(w, hh, 2.4, mScale, 0, 0, -1.1, tc);
+    if (i % 2 === 0 && i < 8) { box(.7, 1.0, 1.0, mScale, 0, hh / 2 + .4, -1.1, tc); flame(tc, 0, hh / 2 + .8, -1.1, .65); }
+    var nt = new THREE.Group(); nt.position.set(0, 0, -2.2); tc.add(nt); tails.push(nt); tc = nt;
+  }
+  flame(tc, 0, -.4, -1, 1.5); flame(tc, .5, -.4, -1.6, 1.1);
+
+  /* patas */
+  var legs = [];
+  function leg(sx, front) {
+    var g = new THREE.Group(), up = front ? 2.4 : 2.8, lo = front ? 2.2 : 2.4, wd = front ? 1.9 : 2.4;
+    g.position.set(sx * 3.0, front ? -1.4 : -.8, front ? 2.3 : -2.5);
+    box(wd, up, wd + .3, mScale, 0, -up / 2, 0, g);
+    var knee = new THREE.Group(); knee.position.set(0, -up, 0); knee.rotation.x = -.22; g.add(knee);
+    box(wd * .78, lo, wd * .85, mScale, 0, -lo / 2, .15, knee);
+    box(wd * 1.1, .8, wd * 1.5, mScale, 0, -lo - .2, .6, knee);
+    [-.6, 0, .6].forEach(function (cx) { box(.4, .5, .9, mBone, cx * wd * .6, -lo - .35, wd * 1.3, knee); });
+    dragon.add(g); legs.push(g);
+  }
+  leg(-1, true); leg(1, true); leg(-1, false); leg(1, false);
+
+  /* alas: membrana plana más huesos */
+  function bone(parent, a, b, t) {
+    var dx = b[0] - a[0], dd = b[1] - a[1], len = Math.hypot(dx, dd);
+    var m = new THREE.Mesh(boxGeo(len, t, t, 2), mScale);
+    m.position.set((a[0] + b[0]) / 2, .08, -(a[1] + b[1]) / 2); m.rotation.y = Math.atan2(dd, dx); parent.add(m);
+  }
+  function makeWing(side) {
+    var g = new THREE.Group(), pts = [[0, 0], [9, 2.5], [17, 6], [21, 17], [17.5, 13.2], [15, 21], [11.2, 14.8], [8, 19], [4.8, 12.4], [1.5, 11]];
+    var sh = new THREE.Shape(); pts.forEach(function (p, i) { if (i) sh.lineTo(p[0], p[1]); else sh.moveTo(p[0], p[1]); }); sh.closePath();
+    var mem = new THREE.Mesh(new THREE.ShapeGeometry(sh), mMem); mem.rotation.x = -Math.PI / 2; mem.position.y = -.05; g.add(mem);
+    bone(g, [0, 0], [9, 2.5], 1.2); bone(g, [9, 2.5], [17, 6], 1.0);
+    bone(g, [17, 6], [21, 17], .6); bone(g, [17, 6], [15, 21], .6); bone(g, [17, 6], [8, 19], .6);
+    g.position.set(side * 2.6, 1.9, 1.0); g.scale.x = side; dragon.add(g); return g;
+  }
+  var wingR = makeWing(1), wingL = makeWing(-1);
+
+  scene.add(dragon);
+  var PED = 5, BASE_Y = PED + 6.5;
+
+  /* ---------- partículas de fuego y brasas ---------- */
+  var pmats = [0xfff2a8, 0xffb52e, 0xff5a14, 0x6b1d0c].map(function (c) { return new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: .95, fog: false }); });
+  var parts = [], p;
+  for (i = 0; i < 260; i++) { p = { m: new THREE.Mesh(unit, pmats[0]), life: 9, max: 1, s: 1, v: new THREE.Vector3() }; p.m.visible = false; scene.add(p.m); parts.push(p); }
+  var cursor = 0, tmpP = new THREE.Vector3(), tmpD = new THREE.Vector3();
+  function emit() {
+    var q = parts[cursor = (cursor + 1) % parts.length];
+    q.life = 0; q.max = .9 + Math.random() * .8; q.s = .35 + Math.random() * .55;
+    q.m.position.copy(tmpP).add(new THREE.Vector3((Math.random() - .5) * .8, (Math.random() - .5) * .8, (Math.random() - .5) * .8));
+    q.v.copy(tmpD).multiplyScalar(10 + Math.random() * 6).add(new THREE.Vector3((Math.random() - .5) * 3.4, (Math.random() - .5) * 3.4, (Math.random() - .5) * 3.4));
+    q.m.visible = true;
+  }
+  var emberMat = new THREE.MeshBasicMaterial({ color: 0xffa23a, fog: false }), embers = [];
+  for (i = 0; i < 70; i++) { var em = { m: new THREE.Mesh(unit, emberMat), life: Math.random() * 4, max: 3 + Math.random() * 3, vy: .8 + Math.random() * 1.4, ph: Math.random() * 6.28, x: 0, z: 0 }; em.m.scale.setScalar(.14 + Math.random() * .14); scene.add(em.m); embers.push(em); }
+  function resetEmber(e) { var a = Math.random() * 6.28, r = 3 + Math.random() * 16; e.x = Math.cos(a) * r; e.z = Math.sin(a) * r; e.life = 0; e.max = 3 + Math.random() * 3; e.m.position.set(e.x, 2 + Math.random() * 6, e.z); }
+  embers.forEach(resetEmber);
+
+  /* ---------- cámara y controles ---------- */
+  var controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.target.set(0, 10, 0); controls.enableDamping = true; controls.dampingFactor = .08;
+  controls.minDistance = 16; controls.maxDistance = 130; controls.maxPolarAngle = Math.PI * .52;
+  controls.autoRotate = !reduce; controls.autoRotateSpeed = .7;
+
+  var sized = false;
+  function resize() {
+    var w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return;
+    renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
+    if (!sized) {
+      sized = true;
+      var need = 26 / (Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect), dist = Math.max(54, Math.min(105, need));
+      camera.position.set(.62 * dist, 10 + .36 * dist, .72 * dist);
+    }
+  }
+  resize(); new ResizeObserver(resize).observe(stage);
+
+  /* ---------- botones ---------- */
+  var st = { breath: !reduce, fly: false };
+  function toggle(id, fn, on) {
+    var b = document.getElementById(id); b.setAttribute('aria-pressed', String(on));
+    b.addEventListener('click', function () { var v = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', String(v)); fn(v); });
+  }
+  toggle('b-breath', function (v) { st.breath = v; }, st.breath);
+  toggle('b-fly', function (v) { st.fly = v; }, false);
+  toggle('b-spin', function (v) { controls.autoRotate = v; }, controls.autoRotate);
+
+  /* ---------- animación ---------- */
+  var clock = new THREE.Clock(), time = 0, wingPh = 0, flight = 0, breath = 0, acc = 0, shown = false;
+  function frame() {
+    requestAnimationFrame(frame);
+    var dt = Math.min(clock.getDelta(), .05); time += dt;
+    flight += ((st.fly ? 1 : 0) - flight) * Math.min(1, dt * 1.6);
+    var cyc = time % 7, target = (st.breath && cyc > 1.2 && cyc < 4.8) ? 1 : 0;
+    breath += (target - breath) * Math.min(1, dt * 5);
+
+    dragon.position.y = BASE_Y + flight * 4.5 + Math.sin(time * 1.7) * (.12 + flight * .7);
+    dragon.rotation.x = -.12 * flight + Math.sin(time * .9) * .01;
+    wingPh += dt * (1.3 + flight * 2.2);
+    var ang = .62 + flight * .1 + Math.sin(wingPh) * (.06 + flight * .5);
+    wingR.rotation.z = ang; wingL.rotation.z = -ang;
+    legs.forEach(function (l, n) { l.rotation.x = -.7 * flight * (n < 2 ? .8 : 1.1); });
+    tails.forEach(function (t, n) { t.rotation.y = Math.sin(time * 1.2 - n * .55) * .1; t.rotation.x = Math.sin(time * .9 - n * .4) * .03; });
+    neck0.rotation.x = -.28 + Math.sin(time * 1.1) * .03 - breath * .08;
+    head.rotation.x = .78 + breath * .42 + Math.sin(time * 1.1 + 1) * .02;
+    jaw.rotation.x = .1 + Math.sin(time * .8) * .04 + breath * .72;
+    flames.forEach(function (f) { f.g.scale.y = 1 + .32 * Math.sin(time * 10 + f.ph); f.g.scale.x = f.g.scale.z = 1 + .12 * Math.sin(time * 13 + f.ph * 2); });
+    lavaMat.emissiveIntensity = .85 + Math.sin(time * 2.2) * .12;
+    mScale.emissiveIntensity = .9 + Math.sin(time * 2.6) * .15;
+
+    dragon.updateMatrixWorld(true);
+    chestLight.position.set(dragon.position.x, dragon.position.y + 1, dragon.position.z + 1);
+    chestLight.intensity = 1.5 + Math.sin(time * 7) * .25;
+    mouth.getWorldPosition(tmpP); mouth.getWorldDirection(tmpD);
+    if (breath > .6) { acc += dt * 140; while (acc >= 1) { emit(); acc -= 1; } }
+    fireLight.position.copy(tmpP).addScaledVector(tmpD, 4);
+    fireLight.intensity = breath * (2.4 + Math.sin(time * 18) * .5);
+
+    parts.forEach(function (q) {
+      if (!q.m.visible) return; q.life += dt; var f = q.life / q.max;
+      if (f >= 1) { q.m.visible = false; return; }
+      q.m.position.addScaledVector(q.v, dt); q.v.y += 2.4 * dt; q.v.multiplyScalar(1 - .55 * dt);
+      q.m.scale.setScalar(q.s * (1 + f * 1.5) * (1 - f * .35)); q.m.material = pmats[Math.min(3, (f * 4) | 0)];
+    });
+    embers.forEach(function (e) {
+      e.life += dt; if (e.life > e.max) resetEmber(e);
+      e.m.position.y += e.vy * dt; e.m.position.x = e.x + Math.sin(time * .8 + e.ph) * .8; e.m.position.z = e.z + Math.cos(time * .7 + e.ph) * .8;
+      e.m.visible = e.life < e.max - .4 || Math.sin(time * 30 + e.ph) > 0;
+    });
+
+    moon.quaternion.copy(camera.quaternion); stars.rotation.y += dt * .004;
+    controls.update(); renderer.render(scene, camera);
+    if (!shown) { shown = true; if (loading) loading.remove(); }
+  }
+  frame();
+})();
+</script>
