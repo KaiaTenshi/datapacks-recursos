@@ -222,13 +222,14 @@ function arreglarVaritas(p: player):
                 set {_hueco} to "container.%{_i}%"
                 if {_i} is 40:
                     set {_hueco} to "weapon.offhand"
-                execute console command "item modify entity %{_p}% %{_hueco}% dragones:wand_%{_m}%"
+                # "execute store" silencia el mensaje "Modified 1 slot(s)" de la consola
+                execute console command "execute store success score #q drg.tmp run item modify entity %{_p}% %{_hueco}% dragones:wand_%{_m}%"
 
 on join:
     wait 2 seconds
     arreglarVaritas(player)
 
-every 3 seconds:
+every 5 seconds:
     loop all players:
         arreglarVaritas(loop-player)
 
