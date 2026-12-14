@@ -3,7 +3,6 @@
 # Requiere el datapack "Dragones Elementales" instalado.
 # ==========================================
 function elementoDragon(t: text) :: text:
-    set {_t} to lowercase of {_t}
     if {_t} is "fuego" or "fire":
         return "fire"
     if {_t} is "viento" or "wind" or "aire":
@@ -26,7 +25,7 @@ on command:
         send "&cNo tienes permiso." to command sender
         stop
     set {_a::*} to split "%arguments%" at " "
-    set {_sub} to lowercase of "%{_a::1}%"
+    set {_sub} to "%{_a::1}%"
     if "%arguments%" is "":
         set {_sub} to "ayuda"
     if {_a::2} is set:
