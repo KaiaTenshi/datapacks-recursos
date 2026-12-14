@@ -3,17 +3,18 @@
 # Requiere el datapack "Dragones Elementales" instalado.
 # ==========================================
 function elementoDragon(t: text) :: text:
-    if {_t} is "fuego" or "fire":
+    set {_s} to "%{_t}%"
+    if {_s} contains "fuego" or "fire":
         return "fire"
-    if {_t} is "viento" or "wind" or "aire":
+    if {_s} contains "viento" or "wind" or "aire":
         return "wind"
-    if {_t} is "tierra" or "earth":
+    if {_s} contains "tierra" or "earth":
         return "earth"
-    if {_t} is "agua" or "water":
+    if {_s} contains "agua" or "water":
         return "water"
-    if {_t} is "hielo" or "ice":
+    if {_s} contains "hielo" or "ice":
         return "ice"
-    if {_t} is "rayo" or "lightning" or "electrico":
+    if {_s} contains "rayo" or "lightning" or "electrico":
         return "lightning"
     return ""
 
@@ -76,7 +77,7 @@ on command:
         stop
     set {_e} to elementoDragon({_arg2})
     if {_e} is "":
-        send "&cDragón desconocido: usa fuego, viento, tierra, agua, hielo o rayo." to command sender
+        send "&cDragón desconocido (recibí: %{_arg2}%). Usa fuego, viento, tierra, agua, hielo o rayo." to command sender
         stop
 
     if command sender is console:
