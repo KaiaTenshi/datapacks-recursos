@@ -1,0 +1,213 @@
+# ==========================================
+# 3. COMANDOS PARA OBTENER Y VER RECETAS
+# ==========================================
+command /varitas:
+    permission: op
+    trigger:
+        execute console command "execute as %player% run function varitas:dar"
+        send "&a¡Has recibido las 6 varitas equilibradas!" to player
+
+command /recetasvaritas:
+    trigger:
+        send "&6&l=== RECETAS DE VARITAS (Columna Central 3x3) ===" to player
+        send "&c• Fuego: &fPolvo de Blaze (arriba) + Palo (centro) + Carga Ígnea (abajo)" to player
+        send "&e• Rayos: &fBloque de Cobre (arriba) + Palo (centro) + Diamante (abajo)" to player
+        send "&b• Viento: &fPluma (arriba) + Palo (centro) + Bola de Slime (abajo)" to player
+        send "&d• Vacío: &fPerla de Ender (arriba) + Palo (centro) + Lágrima de Ghast (abajo)" to player
+        send "&a• Naturaleza: &fManzana Dorada (arriba) + Palo (centro) + Polvo de Glowstone (abajo)" to player
+        send "&3• Escarcha: &fHielo Azul (arriba) + Palo (centro) + Bola de Nieve (abajo)" to player
+
+# ==========================================
+# 4. PODERES EQUILIBRADOS + COOLDOWN + DESGASTE
+# ==========================================
+on right click:
+    # se reconoce por su descripcion (lore), no por el nombre: el yunque (o Geyser/Bedrock) puede borrar o cambiar el nombre al reparar
+    set {_nombre} to tipoVarita(player's tool)
+    if {_nombre} is "":
+        stop
+    set {_desgaste} to 0
+    set {_max} to 0
+
+    # al usar botones, palancas, puertas, cofres, etc. la varita no se activa
+    if "%type of event-block%" contains "button", "lever", "door", "gate", "chest", "barrel", "shulker", "furnace", "smoker", "table", "anvil", "sign" or " bed":
+        stop
+
+    # 1. Varita de Fuego
+    if {_nombre} is "Varita de Fuego":
+        set {_max} to 32
+        cancel event
+        set {_espera} to difference between {cd.fuego.%player%} and now
+        if {_espera} < 3 seconds:
+            send action bar "&c⏳ Espera %difference between 3 seconds and {_espera}% para usar Fuego" to player
+            stop
+        set {cd.fuego.%player%} to now
+        shoot a fireball from player at speed 1.5
+        set {_desgaste} to 1
+
+    # 2. Varita de Rayos
+    else if {_nombre} is "Varita de Rayos":
+        set {_max} to 250
+        cancel event
+        set {_espera} to difference between {cd.rayos.%player%} and now
+        if {_espera} < 3 seconds:
+            send action bar "&e⏳ Espera %difference between 3 seconds and {_espera}% para usar Rayos" to player
+            stop
+        if target block is set:
+            if distance between player and target block < 4:
+                send action bar "&c¡Demasiado cerca! Apunta a más de 4 bloques." to player
+                stop
+            set {cd.rayos.%player%} to now
+            # para que den XP: el jugador cuenta como atacante
+            loop all living entities in radius 3 around target block:
+                if loop-entity is not player:
+                    execute console command "damage %uuid of loop-entity% 1 minecraft:player_attack by %player%"
+            strike lightning at target block
+            set {_desgaste} to 2
+
+    # 3. Varita de Viento
+    else if {_nombre} is "Varita de Viento":
+        set {_max} to 131
+        cancel event
+        set {_espera} to difference between {cd.viento.%player%} and now
+        if {_espera} < 4 seconds:
+            send action bar "&b⏳ Espera %difference between 4 seconds and {_espera}% para usar Viento" to player
+            stop
+        set {cd.viento.%player%} to now
+        loop all living entities in radius 6 around player:
+            if loop-entity is not player:
+                execute console command "damage %uuid of loop-entity% 1 minecraft:player_attack by %player%"
+                push loop-entity (vector from player to loop-entity) at speed 1.6
+                push loop-entity upwards at speed 0.5
+        set {_desgaste} to 1
+
+    # 4. Varita del Vacío
+    else if {_nombre} is "Varita del Vacío":
+        set {_max} to 2031
+        cancel event
+        set {_espera} to difference between {cd.vacio.%player%} and now
+        if {_espera} < 6 seconds:
+            send action bar "&d⏳ Espera %difference between 6 seconds and {_espera}% para usar Vacío" to player
+            stop
+        if target block is set:
+            if distance between player and target block <= 25:
+                set {cd.vacio.%player%} to now
+                set {_loc} to location above target block
+                set yaw of {_loc} to yaw of player
+                set pitch of {_loc} to pitch of player
+                teleport player to {_loc}
+                play sound "entity.enderman.teleport" at player
+                set {_desgaste} to 15
+            else:
+                send action bar "&c¡El objetivo está demasiado lejos (máx. 25 bloques)!" to player
+
+    # 5. Varita de Naturaleza
+    else if {_nombre} is "Varita de Naturaleza":
+        set {_max} to 59
+        cancel event
+        set {_espera} to difference between {cd.naturaleza.%player%} and now
+        if {_espera} < 12 seconds:
+            send action bar "&a⏳ Espera %difference between 12 seconds and {_espera}% para usar Naturaleza" to player
+            stop
+        set {cd.naturaleza.%player%} to now
+        heal player by 2.5 hearts
+        apply regeneration 2 to player for 4 seconds
+        remove poison from player
+        remove wither from player
+        play sound "entity.player.levelup" at player
+        set {_desgaste} to 2
+
+    # 6. Varita de Escarcha
+    else if {_nombre} is "Varita de Escarcha":
+        set {_max} to 1561
+        cancel event
+        set {_espera} to difference between {cd.escarcha.%player%} and now
+        if {_espera} < 7 seconds:
+            send action bar "&3⏳ Espera %difference between 7 seconds and {_espera}% para usar Escarcha" to player
+            stop
+        set {cd.escarcha.%player%} to now
+        loop all living entities in radius 6 around player:
+            if loop-entity is not player:
+                apply slowness 3 to loop-entity for 5 seconds
+                set freeze time of loop-entity to 7 seconds
+                execute console command "damage %uuid of loop-entity% 2 minecraft:player_attack by %player%"
+        play sound "block.glass.break" at player
+        set {_desgaste} to 2
+
+    # Aplicar el desgaste a la varita
+    if {_desgaste} > 0:
+        if gamemode of player is not creative:
+            add {_desgaste} to damage value of player's tool
+            if damage value of player's tool >= {_max}:
+                set player's tool to air
+                play sound "entity.item.break" at player
+
+# ==========================================
+# 5. ACTUALIZAR VARITAS YA CREADAS
+# ==========================================
+function tipoVarita(i: item) :: text:
+    set {_l} to "%lore of {_i}%"
+    if {_l} does not contain "Enfriamiento":
+        return ""
+    if {_l} contains "bolas de fuego":
+        return "Varita de Fuego"
+    if {_l} contains "relámpago":
+        return "Varita de Rayos"
+    if {_l} contains "Expulsa":
+        return "Varita de Viento"
+    if {_l} contains "teletransporta":
+        return "Varita del Vacío"
+    if {_l} contains "Cura vida":
+        return "Varita de Naturaleza"
+    if {_l} contains "Congela":
+        return "Varita de Escarcha"
+    return ""
+
+function actualizarVaritas(p: player):
+    loop integers from 0 to 40:
+        set {_i} to loop-value
+        set {_valido} to false
+        if {_i} < 36:
+            set {_valido} to true
+        if {_i} is 40:
+            set {_valido} to true
+        if {_valido} is true:
+            set {_it} to slot {_i} of {_p}'s inventory
+            set {_n} to tipoVarita({_it})
+            set {_d} to damage value of {_it}
+            set {_nuevo} to ""
+            if {_n} is "Varita de Fuego":
+                set {_nuevo} to "minecraft:stick[minecraft:custom_name=""§c§lVarita de Fuego"",minecraft:item_model=""varitas:fuego"",minecraft:lore=[""§7Lanza bolas de fuego explosivas."", ""§eEnfriamiento: §f3 segundos"", ""§8Reparable con Lingote de Oro / Mending""],minecraft:enchantment_glint_override=true,minecraft:max_stack_size=1,minecraft:max_damage=32,minecraft:damage=%{_d}%,minecraft:repairable={""items"": ""minecraft:gold_ingot""}]"
+            else if {_n} is "Varita de Rayos":
+                set {_nuevo} to "minecraft:stick[minecraft:custom_name=""§e§lVarita de Rayos"",minecraft:item_model=""varitas:rayos"",minecraft:lore=[""§7Invoca un relámpago donde miras."", ""§eEnfriamiento: §f3 segundos"", ""§8Reparable con Lingote de Hierro / Mending""],minecraft:enchantment_glint_override=true,minecraft:max_stack_size=1,minecraft:max_damage=250,minecraft:damage=%{_d}%,minecraft:repairable={""items"": ""minecraft:iron_ingot""}]"
+            else if {_n} is "Varita de Viento":
+                set {_nuevo} to "minecraft:stick[minecraft:custom_name=""§b§lVarita de Viento"",minecraft:item_model=""varitas:empuje"",minecraft:lore=[""§7Expulsa a los enemigos cercanos."", ""§eEnfriamiento: §f4 segundos"", ""§8Reparable con Piedra / Mending""],minecraft:enchantment_glint_override=true,minecraft:max_stack_size=1,minecraft:max_damage=131,minecraft:damage=%{_d}%,minecraft:repairable={""items"": ""#minecraft:stone_tool_materials""}]"
+            else if {_n} is "Varita del Vacío":
+                set {_nuevo} to "minecraft:stick[minecraft:custom_name=""§d§lVarita del Vacío"",minecraft:item_model=""varitas:teletransporte"",minecraft:lore=[""§7Te teletransporta hacia donde miras."", ""§eEnfriamiento: §f6 segundos"", ""§8Reparable con Lingote de Netherita / Mending""],minecraft:enchantment_glint_override=true,minecraft:max_stack_size=1,minecraft:max_damage=2031,minecraft:damage=%{_d}%,minecraft:repairable={""items"": ""minecraft:netherite_ingot""}]"
+            else if {_n} is "Varita de Naturaleza":
+                set {_nuevo} to "minecraft:stick[minecraft:custom_name=""§a§lVarita de Naturaleza"",minecraft:item_model=""varitas:curacion"",minecraft:lore=[""§7Cura vida, da regeneración y limpia veneno."", ""§eEnfriamiento: §f12 segundos"", ""§8Reparable con Madera / Mending""],minecraft:enchantment_glint_override=true,minecraft:max_stack_size=1,minecraft:max_damage=59,minecraft:damage=%{_d}%,minecraft:repairable={""items"": ""#minecraft:planks""}]"
+            else if {_n} is "Varita de Escarcha":
+                set {_nuevo} to "minecraft:stick[minecraft:custom_name=""§3§lVarita de Escarcha"",minecraft:item_model=""varitas:hielo"",minecraft:lore=[""§7Congela y ralentiza a los enemigos."", ""§eEnfriamiento: §f7 segundos"", ""§8Reparable con Diamante / Mending""],minecraft:enchantment_glint_override=true,minecraft:max_stack_size=1,minecraft:max_damage=1561,minecraft:damage=%{_d}%,minecraft:repairable={""items"": ""minecraft:diamond""}]"
+            if {_nuevo} is not "":
+                set {_hueco} to "container.%{_i}%"
+                if {_i} is 40:
+                    set {_hueco} to "weapon.offhand"
+                execute console command "item replace entity %{_p}% %{_hueco}% with %{_nuevo}%"
+
+on join:
+    wait 2 seconds
+    actualizarVaritas(player)
+
+command /actualizarvaritas:
+    permission: op
+    trigger:
+        loop all players:
+            actualizarVaritas(loop-player)
+        send "&a¡Varitas actualizadas!" to player
+
+command /infovarita:
+    permission: op
+    trigger:
+        send "&eNombre: &f%name of player's tool%" to player
+        send "&eLore: &f%lore of player's tool%" to player
+        send "&eTipo detectado: &f%tipoVarita(player's tool)%" to player
+        send "&eDaño: &f%damage value of player's tool%" to player

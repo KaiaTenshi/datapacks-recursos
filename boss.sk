@@ -1,0 +1,106 @@
+# ==========================================
+# /boss  -  comandos cortos para los dragones elementales
+# Requiere el datapack "Dragones Elementales" instalado.
+# ==========================================
+function elementoDragon(t: text) :: text:
+    set {_t} to lowercase of {_t}
+    if {_t} is "fuego" or "fire":
+        return "fire"
+    if {_t} is "viento" or "wind" or "aire":
+        return "wind"
+    if {_t} is "tierra" or "earth":
+        return "earth"
+    if {_t} is "agua" or "water":
+        return "water"
+    if {_t} is "hielo" or "ice":
+        return "ice"
+    if {_t} is "rayo" or "lightning" or "electrico":
+        return "lightning"
+    return ""
+
+command /boss [<text>] [<text>] [<number>] [<number>] [<number>]:
+    permission: op
+    usage: /boss spawn <fuego|viento|tierra|agua|hielo|rayo> [x y z]
+    trigger:
+        if arg-1 is not set:
+            set {_sub} to "ayuda"
+        else:
+            set {_sub} to lowercase of arg-1
+
+        if {_sub} is "ayuda":
+            send "&6&l=== /boss ===" to sender
+            send "&e/boss spawn <fuego|viento|tierra|agua|hielo|rayo> [x y z] &7- invoca un dragón (sin coordenadas: 20 bloques delante de ti)" to sender
+            send "&e/boss huevo <dragón> &7- te da un huevo" to sender
+            send "&e/boss cria <dragón> &7- crea una cría montable frente a ti" to sender
+            send "&e/boss eclosionar &7- eclosiona los huevos colocados" to sender
+            send "&e/boss girar &7- gira 180° los modelos si miran hacia atrás" to sender
+            send "&e/boss limpiar &7- borra dragones, huevos y crías" to sender
+            send "&e/boss estado &7- información y configuración" to sender
+            stop
+
+        if {_sub} is "eclosionar":
+            execute console command "execute as @e[type=item_display,tag=drg.egg] run scoreboard players set @s drg.prog 9999"
+            send "&aLos huevos eclosionarán en un segundo (si hay un jugador a menos de 48 bloques)." to sender
+            stop
+        if {_sub} is "limpiar":
+            execute console command "kill @e[type=item_display,tag=drg.model]"
+            execute console command "kill @e[type=item_display,tag=drg.egg]"
+            execute console command "kill @e[type=interaction,tag=drg.egg_hit]"
+            execute console command "kill @e[tag=drg.mob]"
+            send "&aDragones, huevos y crías eliminados." to sender
+            stop
+        if {_sub} is "girar":
+            if command sender is console:
+                execute console command "function dragones:admin/flip_models"
+            else:
+                execute console command "execute as %player% run function dragones:admin/flip_models"
+            send "&aModelos girados 180° (repite para volver)." to sender
+            stop
+        if {_sub} is "estado":
+            if command sender is console:
+                send "&cUsa este comando dentro del juego." to sender
+                stop
+            execute console command "execute as %player% run function dragones:admin/status"
+            stop
+
+        # a partir de aqui hace falta un dragon
+        if arg-2 is not set:
+            send "&cFalta el dragón: fuego, viento, tierra, agua, hielo o rayo." to sender
+            stop
+        set {_e} to elementoDragon(arg-2)
+        if {_e} is "":
+            send "&cDragón desconocido: usa fuego, viento, tierra, agua, hielo o rayo." to sender
+            stop
+
+        if command sender is console:
+            if arg-5 is not set:
+                send "&cDesde la consola usa: /boss spawn <dragón> x y z" to sender
+                stop
+            set {_pre} to "execute in minecraft:overworld"
+        else:
+            set {_pre} to "execute as %player% at %player%"
+
+        if {_sub} is "spawn" or "invocar":
+            if arg-3 is set:
+                if arg-5 is not set:
+                    send "&cFaltan coordenadas: /boss spawn <dragón> x y z" to sender
+                    stop
+                execute console command "%{_pre}% positioned %arg-3% %arg-4% %arg-5% run function dragones:admin/here_%{_e}%"
+                send "&aDragón invocado en %arg-3% %arg-4% %arg-5%." to sender
+            else:
+                execute console command "%{_pre}% positioned ^ ^8 ^20 run function dragones:admin/here_%{_e}%"
+                send "&aDragón invocado frente a ti." to sender
+            stop
+
+        if command sender is console:
+            send "&cEste subcomando solo funciona dentro del juego." to sender
+            stop
+        if {_sub} is "huevo":
+            execute console command "execute as %player% run function dragones:admin/egg_%{_e}%"
+            send "&aHuevo entregado." to sender
+            stop
+        if {_sub} is "cria":
+            execute console command "execute as %player% at %player% run function dragones:admin/pet_%{_e}%"
+            send "&aCría creada." to sender
+            stop
+        send "&cSubcomando desconocido. Usa /boss ayuda" to sender

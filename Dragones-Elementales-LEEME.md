@@ -35,3 +35,10 @@ Config: `/scoreboard players set #spawn_chance drg.cfg 35` (también #cooldown, 
 Si el dragón mira hacia atrás: `/function dragones:admin/flip_models`.
 
 Los dragones salvajes atacan también a cualquier otro mob (menos a dragones y crías domesticadas). Si no hay jugadores cerca, escogen el mob más cercano (40 bloques). No aparecen en dificultad Pacífica.
+
+## Comandos cortos (Skript)
+Copia `boss.sk` a `plugins/Skript/scripts/` y usa `/skript reload boss`:
+`/boss spawn <fuego|viento|tierra|agua|hielo|rayo> [x y z]`, `/boss huevo <dragón>`, `/boss cria <dragón>`, `/boss eclosionar`, `/boss limpiar`, `/boss estado`, `/boss girar`, `/boss ayuda`.
+
+## Crías defensoras
+Las crías atacan a los mobs hostiles que se acerquen a 24 bloques de su dueño (el jugador que estaba más cerca al eclosionar), como los lobos.
