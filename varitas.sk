@@ -193,15 +193,50 @@ function actualizarVaritas(p: player):
                     set {_hueco} to "weapon.offhand"
                 execute console command "item replace entity %{_p}% %{_hueco}% with %{_nuevo}%"
 
+# Arregla el modelo (textura) de las varitas SIN recrearlas: conserva encantamientos y desgaste.
+# Usa los modificadores dragones:wand_* del datapack Dragones Elementales.
+function arreglarVaritas(p: player):
+    loop integers from 0 to 40:
+        set {_i} to loop-value
+        set {_valido} to false
+        if {_i} < 36:
+            set {_valido} to true
+        if {_i} is 40:
+            set {_valido} to true
+        if {_valido} is true:
+            set {_n} to tipoVarita(slot {_i} of {_p}'s inventory)
+            set {_m} to ""
+            if {_n} is "Varita de Fuego":
+                set {_m} to "fuego"
+            else if {_n} is "Varita de Rayos":
+                set {_m} to "rayos"
+            else if {_n} is "Varita de Viento":
+                set {_m} to "viento"
+            else if {_n} is "Varita del Vacío":
+                set {_m} to "vacio"
+            else if {_n} is "Varita de Naturaleza":
+                set {_m} to "naturaleza"
+            else if {_n} is "Varita de Escarcha":
+                set {_m} to "escarcha"
+            if {_m} is not "":
+                set {_hueco} to "container.%{_i}%"
+                if {_i} is 40:
+                    set {_hueco} to "weapon.offhand"
+                execute console command "item modify entity %{_p}% %{_hueco}% dragones:wand_%{_m}%"
+
 on join:
     wait 2 seconds
-    actualizarVaritas(player)
+    arreglarVaritas(player)
+
+every 3 seconds:
+    loop all players:
+        arreglarVaritas(loop-player)
 
 command /actualizarvaritas:
     permission: op
     trigger:
         loop all players:
-            actualizarVaritas(loop-player)
+            arreglarVaritas(loop-player)
         send "&a¡Varitas actualizadas!" to player
 
 command /infovarita:
